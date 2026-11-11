@@ -95,6 +95,7 @@ use byteorder::{BigEndian, WriteBytesExt};
 use cinnabar::{
     GitChangesetId, GitFileMetadataId, GitManifestId, GitManifestTree, GitManifestTreeId,
 };
+#[cfg(feature = "version-check")]
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser};
 use cstr::cstr;
@@ -4033,62 +4034,29 @@ struct StripCommand {
     committish: Vec<OsString>,
 }
 
-struct AllCommand(CinnabarCommand);
-
-impl CommandFactory for AllCommand {
-    fn command() -> clap::Command {
-        let mut command = CinnabarCommand::command();
-        if experiment(Experiments::TAG) {
-            command = command.subcommand(TagCommand::command());
-        }
-        if experiment(Experiments::STRIP) {
-            command = command.subcommand(StripCommand::command());
-        }
-        command
-    }
-
-    fn command_for_update() -> clap::Command {
-        unimplemented!()
-    }
-}
-
-impl FromArgMatches for AllCommand {
-    fn from_arg_matches(matches: &clap::ArgMatches) -> Result<Self, clap::Error> {
-        CinnabarCommand::from_arg_matches(matches)
-            .or_else(|e| {
-                if e.kind() == ErrorKind::InvalidSubcommand {
-                    if let Some((name, matches)) = matches.subcommand() {
-                        if name == "tag" && experiment(Experiments::TAG) {
-                            return TagCommand::from_arg_matches(matches).map(CinnabarCommand::Tag);
-                        }
-                        if name == "strip" && experiment(Experiments::STRIP) {
-                            return StripCommand::from_arg_matches(matches)
-                                .map(CinnabarCommand::Strip);
-                        }
-                    }
-                }
-                Err(e)
-            })
-            .map(Self)
-    }
-
-    fn update_from_arg_matches(&mut self, _matches: &clap::ArgMatches) -> Result<(), clap::Error> {
-        unimplemented!()
-    }
-}
-
-impl Parser for AllCommand {}
-
 fn git_cinnabar(args: Option<&[&OsStr]>) -> Result<c_int, String> {
     use CinnabarCommand::*;
 
-    let command = if let Some(args) = args {
-        AllCommand::try_parse_from(args)
+    let mut parser = CinnabarCommand::command();
+    if experiment(Experiments::TAG) {
+        parser = parser.subcommand(TagCommand::command());
+    }
+    if experiment(Experiments::STRIP) {
+        parser = parser.subcommand(StripCommand::command());
+    }
+
+    let matches = if let Some(args) = args {
+        parser.try_get_matches_from(args)
     } else {
-        AllCommand::try_parse()
+        parser.try_get_matches()
     };
+    let command = matches.and_then(|matches| match matches.subcommand() {
+        Some(("tag", args)) => TagCommand::from_arg_matches(args).map(Tag),
+        Some(("strip", args)) => StripCommand::from_arg_matches(args).map(Strip),
+        _ => CinnabarCommand::from_arg_matches(&matches),
+    });
     let command = match command {
-        Ok(c) => c.0,
+        Ok(c) => c,
         Err(e) => {
             e.print().unwrap();
             #[cfg(feature = "version-check")]
