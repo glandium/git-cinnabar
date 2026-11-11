@@ -3509,6 +3509,8 @@ fn do_fsck_full(
                 metadata.manifest_id()
             })
             .collect_vec();
+        let unchanged_manifest = !hg_manifest_parents.is_empty()
+            && hg_manifest_parents.iter().all(|mid| *mid == manifest_id);
         let git_manifest_parents = hg_manifest_parents
             .into_iter()
             .filter_map(|p| p.to_git(store).map(Into::into))
@@ -3517,11 +3519,12 @@ fn do_fsck_full(
 
         let manifest_commit = RawCommit::read(manifest_cid.into()).unwrap();
         let manifest_commit = manifest_commit.parse().unwrap();
-        if manifest_commit
-            .parents()
-            .iter()
-            .sorted()
-            .ne(git_manifest_parents.iter())
+        if !unchanged_manifest
+            && manifest_commit
+                .parents()
+                .iter()
+                .sorted()
+                .ne(git_manifest_parents.iter())
         {
             // TODO: better error
             report(format!(
