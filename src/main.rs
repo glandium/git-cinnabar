@@ -3831,7 +3831,6 @@ impl FromStr for AbbrevSize {
 
 #[derive(Parser)]
 #[command(
-    name = "git-cinnabar",
     version=&**SHORT_VERSION,
     long_version=&**FULL_VERSION,
     arg_required_else_help = true,
@@ -3839,26 +3838,24 @@ impl FromStr for AbbrevSize {
     subcommand_required = true,
 )]
 enum CinnabarCommand {
-    #[command(name = "remote-hg", hide = true)]
+    #[command(hide = true)]
     RemoteHg { remote: OsString, url: OsString },
     /// Dump the contents of a mercurial revision
-    #[command(name = "data")]
     #[group(id = "input", multiple = false, required = true)]
     Data {
         /// Open changelog
-        #[arg(short = 'c', group = "input")]
+        #[arg(short, group = "input")]
         changeset: Option<Abbrev<HgChangesetId>>,
         /// Open manifest
-        #[arg(short = 'm', group = "input")]
+        #[arg(short, group = "input")]
         manifest: Option<Abbrev<HgManifestId>>,
         /// Open file
         #[arg(group = "input")]
         file: Option<Abbrev<HgFileId>>,
     },
     /// Convert mercurial sha1 to corresponding git sha1
-    #[command(name = "hg2git")]
     #[group(id = "input", multiple = true, required = true)]
-    Hg2Git {
+    Hg2git {
         /// Show a partial prefix
         #[arg(long, require_equals = true, num_args = ..=1)]
         abbrev: Option<Vec<AbbrevSize>>,
@@ -3870,30 +3867,27 @@ enum CinnabarCommand {
         batch: bool,
     },
     /// Convert git sha1 to corresponding mercurial sha1
-    #[command(name = "git2hg")]
     #[group(id = "input", multiple = true, required = true)]
-    Git2Hg {
+    Git2hg {
         /// Show a partial prefix
         #[arg(long, require_equals = true, num_args = ..=1)]
         abbrev: Option<Vec<AbbrevSize>>,
         /// Git sha1/committish
-        #[arg(group = "input", value_parser)]
+        #[arg(group = "input")]
         committish: Vec<OsString>,
         /// Read sha1/committish on stdin
-        #[arg(long)]
         #[arg(long, group = "input")]
         batch: bool,
     },
     #[command(skip)]
     Tag(TagCommand),
     /// Fetch a changeset from a mercurial remote
-    #[command(name = "fetch")]
     Fetch {
         /// Mercurial remote name or url
-        #[arg(required_unless_present = "tags", value_parser)]
+        #[arg(required_unless_present = "tags")]
         remote: Option<OsString>,
         /// Mercurial changeset to fetch
-        #[arg(required_unless_present = "tags", value_parser)]
+        #[arg(required_unless_present = "tags")]
         revs: Vec<OsString>,
         /// Don't import, but send the bundle to stdout
         #[arg(long)]
@@ -3903,16 +3897,13 @@ enum CinnabarCommand {
         tags: bool,
     },
     /// Reclone all mercurial remotes
-    #[command(name = "reclone")]
     Reclone {
         /// Rebase local branches
         #[arg(long)]
         rebase: bool,
     },
     /// Remove cinnabar metadata
-    #[command(name = "clear")]
     Clear,
-    #[command(name = "rollback")]
     /// Rollback cinnabar metadata state
     Rollback {
         /// Show a list of candidates for rollback
@@ -3925,13 +3916,11 @@ enum CinnabarCommand {
         #[arg(long, conflicts_with = "candidates")]
         force: bool,
         /// Git sha1/committish of the state to rollback to
-        #[arg(value_parser)]
         committish: Option<OsString>,
     },
     #[command(skip)]
     Strip(StripCommand),
     /// Check cinnabar metadata consistency
-    #[command(name = "fsck")]
     Fsck {
         /// Force check, even when metadata was already checked. Also disables incremental fsck
         #[arg(long)]
@@ -3940,11 +3929,9 @@ enum CinnabarCommand {
         #[arg(long, conflicts_with = "commit")]
         full: bool,
         /// Specific commit or changeset to check
-        #[arg(value_parser)]
         commit: Vec<OsString>,
     },
     /// Create a mercurial bundle
-    #[command(name = "bundle")]
     Bundle {
         /// Bundle version
         #[arg(long, default_value = "2", value_parser = clap::value_parser!(u8).range(1..=2))]
@@ -3953,14 +3940,11 @@ enum CinnabarCommand {
         #[arg(long, short, conflicts_with = "version")]
         r#type: Option<BundleSpec>,
         /// Path of the bundle
-        #[arg(value_parser)]
         path: PathBuf,
         /// Git revision range (see the Specifying Ranges section of gitrevisions(7))
-        #[arg(value_parser)]
         revs: Vec<OsString>,
     },
     /// Apply a mercurial bundle to the repository
-    #[command(name = "unbundle")]
     Unbundle {
         /// Get clone bundle from given repository
         #[arg(long)]
@@ -3969,11 +3953,9 @@ enum CinnabarCommand {
         url: OsString,
     },
     /// Upgrade cinnabar metadata
-    #[command(name = "upgrade")]
     Upgrade,
     /// Update git-cinnabar
     #[cfg(feature = "self-update")]
-    #[command(name = "self-update")]
     SelfUpdate {
         /// Branch to get updates from
         #[arg(long)]
@@ -3986,7 +3968,7 @@ enum CinnabarCommand {
         url: bool,
     },
     /// Setup git-cinnabar
-    #[command(name = "setup", hide = true)]
+    #[command(hide = true)]
     Setup,
 }
 
@@ -4003,21 +3985,21 @@ fn self_update_exact(arg: &str) -> Result<VersionInfo, String> {
 #[command(name = "tag")]
 struct TagCommand {
     /// List tags
-    #[arg(short = 'l', long, conflicts_with_all = ["delete", "onto", "message", "force", "tag", "committish"])]
+    #[arg(short, long, conflicts_with_all = ["delete", "onto", "message", "force", "tag", "committish"])]
     list: bool,
     #[arg(long, conflicts_with_all = ["delete", "onto", "message", "force", "tag", "committish"])]
     format: Option<String>,
     /// Force tag operation
-    #[arg(short = 'f', long)]
+    #[arg(short, long)]
     force: bool,
     /// Delete existing tag
-    #[arg(short = 'd', long, conflicts_with = "committish")]
+    #[arg(short, long, conflicts_with = "committish")]
     delete: bool,
     /// Record changes on the given branch (without checking it out)
     #[arg(long)]
     onto: Option<OsString>,
     /// Use text as commit message
-    #[arg(short = 'm', long)]
+    #[arg(short, long)]
     message: Option<OsString>,
     /// Tag name
     #[arg(required = true)]
@@ -4100,7 +4082,7 @@ fn git_cinnabar(args: Option<&[&OsStr]>) -> Result<c_int, String> {
         } => do_data_manifest(&store, m),
         Data { file: Some(f), .. } => do_data_file(&store, f),
         Data { .. } => unreachable!(),
-        Hg2Git {
+        Hg2git {
             abbrev,
             sha1,
             batch,
@@ -4111,7 +4093,7 @@ fn git_cinnabar(args: Option<&[&OsStr]>) -> Result<c_int, String> {
             batch,
             do_one_hg2git,
         ),
-        Git2Hg {
+        Git2hg {
             abbrev,
             committish,
             batch,
