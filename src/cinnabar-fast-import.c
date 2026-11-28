@@ -158,8 +158,6 @@ static void init(void)
 
 	hashmap_init(&object_table, object_entry_hashcmp, NULL, 0);
 
-	global_argc = 1;
-
 	rc_free = mem_pool_alloc(&fi_mem_pool, cmd_save * sizeof(*rc_free));
 	for (i = 0; i < (cmd_save - 1); i++)
 		rc_free[i].next = &rc_free[i + 1];
@@ -168,7 +166,7 @@ static void init(void)
 	start_packfile();
 	install_write_object_override();
 
-	parse_one_feature("force", 0);
+	force_update = 1;
 	initialized = 1;
 	atexit(rollback);
 }
@@ -268,15 +266,19 @@ void do_set_replace(const struct object_id *replaced,
 }
 
 static int cinnabar_write_object(struct odb_source *source UNUSED, const void *buf,
-                                 unsigned long len, enum object_type type,
-                                 struct object_id *oid,
-                                 struct object_id *compat_oid UNUSED,
+                                 size_t len, enum object_type type,
+                                 const struct object_id *oid,
+                                 const struct object_id *compat_oid UNUSED,
+                                 const time_t *mtime UNUSED,
                                  enum odb_write_object_flags flags UNUSED)
 {
 	struct strslice data;
+	struct object_id written_oid;
 	data.buf = (void *)buf;
 	data.len = len;
-	store_git_object(type, data, oid, NULL, NULL);
+	store_git_object(type, data, &written_oid, NULL, NULL);
+	if (!oideq(oid, &written_oid))
+		BUG("object ID changed while writing object");
 	return 0;
 }
 

@@ -1211,7 +1211,7 @@ struct worktree {
 extern "C" {
     fn term_columns() -> c_int;
 
-    fn get_worktrees() -> *const *const worktree;
+    fn get_worktrees(repo: *mut repository) -> *const *const worktree;
 
     fn free_worktrees(wt: *const *const worktree);
 
@@ -1244,7 +1244,7 @@ fn do_reclone(store: &mut Store, rebase: bool) -> Result<(), String> {
             })?;
         }
         unsafe {
-            let worktrees = get_worktrees();
+            let worktrees = get_worktrees(the_repository);
             let mut wt = worktrees;
             while !(*wt).is_null() {
                 let git_dir = Path::new(CStr::from_ptr(get_worktree_git_dir(*wt)).to_osstr());

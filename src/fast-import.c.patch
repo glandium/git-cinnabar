@@ -2,10 +2,10 @@ diff --git a/builtin/fast-import.c b/builtin/fast-import.c
 index b0e79f8c0f..5cedfb421e 100644
 --- a/builtin/fast-import.c
 +++ b/builtin/fast-import.c
-@@ -30,6 +30,7 @@
- #include "khash.h"
+@@ -31,6 +31,7 @@
  #include "date.h"
  #include "gpg-interface.h"
+ #include "parse-options.h"
 +#include "shallow.h"
  
  #define PACK_ID_BITS 16

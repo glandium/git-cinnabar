@@ -16,7 +16,7 @@ from tasks import (
 from util import build_commit
 
 MERCURIAL_VERSION = "7.2.4"
-GIT_VERSION = "2.55.0"
+GIT_VERSION = "2.56.1"
 
 ALL_MERCURIAL_VERSIONS = (
     "1.9.3",
@@ -94,13 +94,19 @@ def nproc(env):
 class Git(Task, metaclass=Tool):
     PREFIX = "git"
 
+    CRT = {
+        "x86_64": "ucrt64",
+        "arm64": "clangarm64",
+    }
+
     def __init__(self, os_and_version):
         (os, version) = os_and_version.split(".", 1)
         self.os = os
-        if os.endswith("osx"):
-            build_image = TaskEnvironment.by_name("{}.build".format(os))
-        else:
+        if os == "linux":
             build_image = DockerImage.by_name("build-tools")
+        else:
+            build_image = TaskEnvironment.by_name("{}.build".format(os))
+        self.cpu = build_image.cpu
         if os == "linux" or os.endswith("osx"):
             h = hashlib.sha1(build_image.hexdigest.encode())
             h.update(b"v4" if version == GIT_VERSION else b"v3")
@@ -136,7 +142,7 @@ class Git(Task, metaclass=Tool):
                 artifact="git-{}.tar.zst".format(version),
             )
         else:
-            env = TaskEnvironment.by_name("{}.build".format(os))
+            env = build_image
             raw_version = version
             if "windows" not in version:
                 version = {
@@ -149,6 +155,10 @@ class Git(Task, metaclass=Tool):
                 min_ver = version.replace("windows.", "")
             h = hashlib.sha1(env.hexdigest.encode())
             h.update(b"v1")
+            suffixes = {
+                "x86_64": "64-bit",
+                "arm64": "arm64",
+            }
             Task.__init__(
                 self,
                 task_env=build_image,
@@ -156,17 +166,17 @@ class Git(Task, metaclass=Tool):
                 index="git.v{}.{}".format(raw_version, h.hexdigest()),
                 command=[
                     "curl -L https://github.com/git-for-windows/git/releases/"
-                    "download/v{}/MinGit-{}-{}-bit.zip"
-                    " -o git.zip".format(version, min_ver, msys.bits(env.cpu)),
+                    "download/v{}/MinGit-{}-{}.zip"
+                    " -o git.zip".format(version, min_ver, suffixes[env.cpu]),
                     "unzip -d git git.zip",
                     "curl -L https://github.com/git-for-windows/git/releases/"
-                    "download/v{}/Git-{}-{}-bit.tar.bz2 | "
+                    "download/v{}/Git-{}-{}.tar.bz2 | "
                     "tar -C git --no-same-owner -jx "
                     "{}/libexec/git-core/git-http-backend.exe".format(
                         version,
                         min_ver,
-                        msys.bits(env.cpu),
-                        msys.mingw(env.cpu).lower(),
+                        self.CRT[env.cpu],
+                        suffixes[env.cpu],
                     ),
                     "tar -c git | zstd -c > $ARTIFACTS/git-{}.tar.zst".format(
                         raw_version
@@ -186,7 +196,10 @@ class Git(Task, metaclass=Tool):
                 "export GIT_TEMPLATE_DIR=$PWD/git/share/git-core/templates",
             ]
         else:
-            return []
+            return [
+                'export PATH="$PWD/git/{}/bin:$PATH"'.format(msys.mingw(self.cpu)),
+                'export PATH="$PWD/git/{}/bin:$PATH"'.format(self.CRT[self.cpu]),
+            ]
 
 
 class Hg(Task, metaclass=Tool):

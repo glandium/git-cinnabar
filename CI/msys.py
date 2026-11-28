@@ -57,7 +57,6 @@ class MsysCommon(object):
             command.append(
                 "set PATH=%CD%\\{}\\{}\\bin;%PATH%".format(msys(self.cpu), path)
             )
-        command.append("set PATH=%CD%\\git\\{}\\bin;%PATH%".format(mingw(self.cpu)))
         if self.PREFIX != "msys":
             command.append(
                 'bash -c -x "{}"'.format(

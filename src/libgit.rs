@@ -218,6 +218,7 @@ pub struct object_database {
 pub struct repository {
     gitdir: *const c_char,
     commondir: *const c_char,
+    prefix: *const c_char,
     objects: *mut object_database,
 }
 
@@ -245,11 +246,8 @@ pub struct object_info {
     delta_base_oid: *mut object_id,
     contentp: *mut *mut c_void,
     mtimep: *mut time_t,
-    whence: c_int, // In reality, it's an inline enum.
-    // In reality, following is a union with one struct.
-    u_packed_pack: *mut c_void, // packed_git.
-    u_packed_offset: i64,
-    u_packed_is_delta: c_uint,
+    source_infop: *mut c_void, // odb_source_info.
+    unrecognized: c_uint,      // In reality, it's a bitfield.
 }
 
 impl Default for object_info {
@@ -261,10 +259,8 @@ impl Default for object_info {
             delta_base_oid: std::ptr::null_mut(),
             contentp: std::ptr::null_mut(),
             mtimep: std::ptr::null_mut(),
-            whence: 0,
-            u_packed_pack: std::ptr::null_mut(),
-            u_packed_offset: 0,
-            u_packed_is_delta: 0,
+            source_infop: std::ptr::null_mut(),
+            unrecognized: 0,
         }
     }
 }
