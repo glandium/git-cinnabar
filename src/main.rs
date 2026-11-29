@@ -2260,7 +2260,8 @@ fn do_unbundle(store: &mut Store, clonebundle: bool, mut url: OsString) -> Resul
         new_url.push(url);
         url = new_url;
     }
-    let mut url = hg_url(&url).unwrap();
+    let mut url =
+        hg_url(&url).ok_or_else(|| format!("Invalid mercurial url: {}", url.to_string_lossy()))?;
     if !["http", "https", "file"].contains(&url.scheme()) {
         Err(format!("{} urls are not supported.", url.scheme()))?;
     }
