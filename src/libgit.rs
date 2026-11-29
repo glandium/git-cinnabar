@@ -409,7 +409,7 @@ pub fn get_oid_committish(s: &[u8]) -> Option<CommitId> {
     unsafe {
         let mut s = s.to_vec();
         s.extend_from_slice(b"^{commit}");
-        let c = CString::new(s).unwrap();
+        let c = CString::new(s).ok()?;
         let mut oid = object_id::default();
         (repo_get_oid_committish(the_repository, c.as_ptr(), &mut oid) == 0)
             .then(|| CommitId::from_unchecked(oid.into()))
@@ -418,7 +418,7 @@ pub fn get_oid_committish(s: &[u8]) -> Option<CommitId> {
 
 pub fn get_oid_blob(s: &[u8]) -> Option<BlobId> {
     unsafe {
-        let c = CString::new(s).unwrap();
+        let c = CString::new(s).ok()?;
         let mut oid = object_id::default();
         (repo_get_oid_blob(the_repository, c.as_ptr(), &mut oid) == 0)
             .then(|| BlobId::from_unchecked(oid.into()))
