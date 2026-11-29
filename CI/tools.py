@@ -103,17 +103,17 @@ class Git(Task, metaclass=Tool):
         (os, version) = os_and_version.split(".", 1)
         self.os = os
         if os == "linux":
-            build_image = DockerImage.by_name("build-tools")
+            env = DockerImage.by_name("build-tools")
         else:
-            build_image = TaskEnvironment.by_name("{}.build".format(os))
-        self.cpu = build_image.cpu
+            env = TaskEnvironment.by_name("{}.build".format(os))
+        self.cpu = env.cpu
         if os == "linux" or os.endswith("osx"):
+            build_image = env
             h = hashlib.sha1(build_image.hexdigest.encode())
             h.update(b"v4" if version == GIT_VERSION else b"v3")
             if os == "linux":
                 description = "git v{}".format(version)
             else:
-                env = build_image
                 description = "git v{} {} {}".format(version, env.os, env.cpu)
             Task.__init__(
                 self,
@@ -142,7 +142,7 @@ class Git(Task, metaclass=Tool):
                 artifact="git-{}.tar.zst".format(version),
             )
         else:
-            env = build_image
+            build_image = TaskEnvironment.by_name("build-tools")
             raw_version = version
             if "windows" not in version:
                 version = {
