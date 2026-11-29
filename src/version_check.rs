@@ -78,7 +78,9 @@ impl<'a> VersionRequestChild<'a> {
 
     fn fold<B, F: FnMut(B, VersionInfo) -> B>(&self, init: B, f: F) -> Result<B, ()> {
         let output = self.child.take_stdout().unwrap().read_all().map_err(|_| ());
-        self.child.wait().map_err(|_| ())?;
+        if !self.child.wait().map_err(|_| ())?.success() {
+            return Err(());
+        }
         let output = output?;
         if output.is_empty() {
             return Err(());
