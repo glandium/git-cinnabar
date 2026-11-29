@@ -231,7 +231,7 @@ class Task(object):
         return self.id
 
 
-SHELL_QUOTE_RE = re.compile(r"[\\\t\r\n \'\"#<>&|`~(){}$;\*\?]")
+SHELL_QUOTE_RE = re.compile(r"[\\\t\r\n \'\"#<>&|`~(){}$;\*\?\[\]]")
 
 
 def _quote(s, for_windows=False):
