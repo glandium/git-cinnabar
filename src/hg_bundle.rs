@@ -512,7 +512,8 @@ impl BundlePartInfo {
         let part_id = reader.read_u32::<BigEndian>()?;
         let mandatory_params_num = reader.read_u8()?;
         let advisory_params_num = reader.read_u8()?;
-        let param_lengths = (0..usize::from(mandatory_params_num + advisory_params_num))
+        let params_num = usize::from(mandatory_params_num) + usize::from(advisory_params_num);
+        let param_lengths = (0..params_num)
             .map(|_| Ok((reader.read_u8()?, reader.read_u8()?)))
             .collect::<io::Result<Vec<(u8, u8)>>>()?;
         let params = param_lengths
