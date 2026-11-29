@@ -97,14 +97,9 @@ impl ParseTree for RawHgManifest {
             let [path, remainder] = buf.splitn_exact(b'\0')?;
             let fid = HgFileId::from_bytes(remainder.get(..40)?).ok()?;
             let [mode, remainder] = remainder[40..].splitn_exact(b'\n')?;
+            let attr = HgFileAttr::from_bytes(mode).ok()?;
             *buf = remainder;
-            Some(WithPath::new(
-                path,
-                ManifestEntry {
-                    fid,
-                    attr: HgFileAttr::from_bytes(mode).ok()?,
-                },
-            ))
+            Some(WithPath::new(path, ManifestEntry { fid, attr }))
         })()
         .ok_or(MalformedManifest)
     }
