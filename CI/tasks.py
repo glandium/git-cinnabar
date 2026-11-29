@@ -104,7 +104,6 @@ class Task(object):
             params["artifacts"] = [artifact]
         except KeyError:
             pass
-        return params
 
         try:
             mount = params.pop("mount")
@@ -112,6 +111,8 @@ class Task(object):
             params["mounts"] = [mount]
         except KeyError:
             pass
+
+        return params
 
     @staticmethod
     def checkout(repo=None, commit=None, dest="repo"):
