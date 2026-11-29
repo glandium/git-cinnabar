@@ -48,8 +48,8 @@ impl Version {
         })?;
         if !version.pre.is_empty() {
             if let Some(i) = version.pre.find(|c: char| c.is_ascii_digit()) {
-                if version.pre.chars().nth(i - 1) != Some('.') {
-                    let (a, b) = version.pre.split_at(i);
+                let (a, b) = version.pre.split_at(i);
+                if !a.ends_with('.') {
                     version.pre = semver::Prerelease::new(&format!("{a}.{b}"))?;
                 }
             }
@@ -321,4 +321,6 @@ fn test_build_branch() {
     assert_eq!(from_version("0.2.0"), BuildBranch::Release); // optionally
     assert_eq!(from_version("0.2.1-a"), BuildBranch::Master);
     assert_eq!(from_version("0.2.1"), BuildBranch::Release);
+
+    assert!(Version::parse("1.2.3-1").is_err());
 }
