@@ -723,11 +723,7 @@ impl HgHttpConnection {
     }
 
     fn start_command_request(&mut self, command: &str, args: HgArgs) -> HttpRequest {
-        let httpheader = self
-            .get_capability(b"httpheader")
-            .and_then(|c| c.to_str().ok())
-            .and_then(|s| usize::from_str(s).ok())
-            .unwrap_or(0);
+        let httpheader = parse_httpheader(self.get_capability(b"httpheader"));
 
         let httppostargs = self.get_capability(b"httppostargs").is_some()
             // Versions of mercurial >= 3.8 < 4.4 don't handle httppostargs
@@ -766,6 +762,24 @@ impl HgHttpConnection {
             self.url = new_url;
         }
     }
+}
+
+fn parse_httpheader(raw_httpheader: Option<&BStr>) -> usize {
+    raw_httpheader
+        .and_then(|c| c.to_str().ok())
+        .map(|s| s.split(',').next().unwrap_or(s))
+        .and_then(|s| usize::from_str(s).ok())
+        .unwrap_or(0)
+}
+
+#[test]
+fn test_parse_httpheader() {
+    assert_eq!(parse_httpheader(None), 0);
+    assert_eq!(parse_httpheader(Some(b"42".as_bstr())), 42);
+    // A comma separator is allowed
+    assert_eq!(parse_httpheader(Some(b"42,foo".as_bstr())), 42);
+    assert_eq!(parse_httpheader(Some(b"invalid".as_bstr())), 0);
+    assert_eq!(parse_httpheader(Some(b"invalid,foo".as_bstr())), 0);
 }
 
 #[test]
