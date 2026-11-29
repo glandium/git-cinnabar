@@ -19,7 +19,8 @@ def main():
 
     with open("run_id", "w") as out:
         out.write(str(run_id))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
