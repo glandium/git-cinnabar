@@ -175,8 +175,8 @@ class Git(Task, metaclass=Tool):
                     "{}/libexec/git-core/git-http-backend.exe".format(
                         version,
                         min_ver,
-                        self.CRT[env.cpu],
                         suffixes[env.cpu],
+                        self.CRT[env.cpu],
                     ),
                     "tar -c git | zstd -c > $ARTIFACTS/git-{}.tar.zst".format(
                         raw_version
