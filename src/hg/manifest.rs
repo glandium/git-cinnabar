@@ -95,7 +95,7 @@ impl ParseTree for RawHgManifest {
     fn parse_one_entry(buf: &mut &[u8]) -> Result<WithPath<Self::Inner>, Self::Error> {
         (|| {
             let [path, remainder] = buf.splitn_exact(b'\0')?;
-            let fid = HgFileId::from_bytes(&remainder[..40]).ok()?;
+            let fid = HgFileId::from_bytes(remainder.get(..40)?).ok()?;
             let [mode, remainder] = remainder[40..].splitn_exact(b'\n')?;
             *buf = remainder;
             Some(WithPath::new(
