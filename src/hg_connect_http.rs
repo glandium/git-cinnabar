@@ -768,6 +768,76 @@ impl HgHttpConnection {
     }
 }
 
+#[test]
+fn test_http_prepare_args() {
+    let base = Url::parse("https://example.com/repo?existing=value").unwrap();
+    let prepare = |httpheader, httppostargs| {
+        HgHttpConnection::prepare_args(
+            base.clone(),
+            "cmd",
+            args!(foo: "foo", bar: "bar", baz: "baz", qux: "x y %"),
+            httpheader,
+            httppostargs,
+        )
+    };
+    // Mercurial < 1.9, arguments go in the query arguments.
+    let args = prepare(0, false);
+    assert_eq!(
+        args.url.query().unwrap(),
+        "existing=value&cmd=cmd&foo=foo&bar=bar&baz=baz&qux=x+y+%25"
+    );
+    assert!(args.headers.is_empty());
+    assert!(args.body.is_none());
+    // Mercurial < 3.8, arguments as headers.
+    let args = prepare(1024, false);
+    assert_eq!(args.url.query().unwrap(), "existing=value&cmd=cmd");
+    assert_eq!(args.headers.len(), 1);
+    assert_eq!(
+        args.headers[0],
+        (
+            "X-HgArg-1".to_string(),
+            "foo=foo&bar=bar&baz=baz&qux=x+y+%25".to_string()
+        )
+    );
+    assert!(args.body.is_none());
+    // Try an arbitrarily limit for httpheader, to test the argument split across multiple headers.
+    let args = prepare(24, false);
+    assert_eq!(args.url.query().unwrap(), "existing=value&cmd=cmd");
+    assert_eq!(args.headers.len(), 3);
+    assert_eq!(
+        args.headers[0],
+        ("X-HgArg-1".to_string(), "foo=foo&bar=b".to_string())
+    );
+    assert_eq!(
+        args.headers[1],
+        ("X-HgArg-2".to_string(), "ar&baz=baz&qu".to_string())
+    );
+    assert_eq!(
+        args.headers[2],
+        ("X-HgArg-3".to_string(), "x=x+y+%25".to_string())
+    );
+    assert!(args.body.is_none());
+    // Mercurial >= 3.8 with httppostargs enabled
+    let args = prepare(1024, true);
+    assert_eq!(args.url.query().unwrap(), "existing=value&cmd=cmd");
+    assert_eq!(args.headers.len(), 2);
+    assert_eq!(
+        args.headers[0],
+        ("X-HgArgs-Post".to_string(), "35".to_string())
+    );
+    assert_eq!(
+        args.headers[1],
+        (
+            "Content-Type".to_string(),
+            "application/mercurial-0.1".to_string()
+        )
+    );
+    assert_eq!(
+        args.body,
+        Some("foo=foo&bar=bar&baz=baz&qux=x+y+%25".to_string())
+    );
+}
+
 impl HgWireConnection for HgHttpConnection {
     fn simple_command(&mut self, command: &str, args: HgArgs) -> ImmutBString {
         let mut http_req = self.start_command_request(command, args);
