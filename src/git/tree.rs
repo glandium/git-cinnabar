@@ -13,6 +13,8 @@ use crate::libgit::{strbuf, FileMode};
 use crate::oid::ObjectId;
 use crate::tree_util::{Empty, MayRecurse, ParseTree, RecurseAs, TreeIter, WithPath};
 use crate::util::SliceExt;
+#[rustversion::before(1.80)]
+use crate::util::SplitAtChecked;
 
 git_oid_type!(TreeId(GitObjectId));
 
@@ -86,8 +88,9 @@ impl ParseTree for RawTree {
             if path.is_empty() {
                 return None;
             }
+            #[allow(clippy::incompatible_msrv)]
             let (oid, remainder) =
-                remainder.split_at(<GitObjectId as ObjectId>::Digest::output_size());
+                remainder.split_at_checked(<GitObjectId as ObjectId>::Digest::output_size())?;
             *buf = remainder;
             Some(WithPath::new(
                 path,

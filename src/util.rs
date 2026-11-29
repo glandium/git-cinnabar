@@ -144,6 +144,18 @@ impl SliceExt<&[u8]> for [u8] {
     }
 }
 
+#[rustversion::before(1.80)]
+pub trait SplitAtChecked {
+    fn split_at_checked(&self, mid: usize) -> Option<(&Self, &Self)>;
+}
+
+#[rustversion::before(1.80)]
+impl<T> SplitAtChecked for [T] {
+    fn split_at_checked(&self, mid: usize) -> Option<(&Self, &Self)> {
+        (mid <= self.len()).then(|| self.split_at(mid))
+    }
+}
+
 pub trait OsStrExt: ffi::OsStrExt {
     fn as_bytes(&self) -> &[u8];
 
