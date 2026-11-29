@@ -658,8 +658,20 @@ unsafe extern "C" fn http_request_execute(
     nmemb
 }
 
+struct HgHttpArgs {
+    url: Url,
+    headers: Vec<(String, String)>,
+    body: Option<String>,
+}
+
 impl HgHttpConnection {
-    fn start_command_request(&mut self, command: &str, args: HgArgs) -> HttpRequest {
+    fn prepare_args(
+        mut command_url: Url,
+        command: &str,
+        args: HgArgs,
+        httpheader: usize,
+        httppostargs: bool,
+    ) -> HgHttpArgs {
         let args = Iterator::chain(
             args.args.iter(),
             args.extra_args.as_ref().unwrap_or(&&[][..]).iter(),
@@ -667,24 +679,6 @@ impl HgHttpConnection {
         .map(|OneHgArg { name, value }| (name, value))
         .collect_vec();
 
-        let httpheader = self
-            .get_capability(b"httpheader")
-            .and_then(|c| c.to_str().ok())
-            .and_then(|s| usize::from_str(s).ok())
-            .unwrap_or(0);
-
-        let httppostargs = self.get_capability(b"httppostargs").is_some()
-            // Versions of mercurial >= 3.8 < 4.4 don't handle httppostargs
-            // on commands that are already POST. We check for the `phases`
-            // bundle2 capability, which was introduced in mercurial 4.4.
-            && ((command != "unbundle" && command != "pushkey")
-                || self
-                    .get_capability(b"bundle2")
-                    .unwrap_or(b"".as_bstr())
-                    .split(|x| *x == b'\n')
-                    .any(|x| x.starts_with(b"phases=")));
-
-        let mut command_url = self.url.clone();
         let mut query_pairs = command_url.query_pairs_mut();
         query_pairs.append_pair("cmd", command);
         let mut headers = Vec::new();
@@ -721,18 +715,44 @@ impl HgHttpConnection {
             }
         }
         drop(query_pairs);
+        HgHttpArgs {
+            url: command_url,
+            headers,
+            body,
+        }
+    }
 
-        let mut request = HttpRequest::new(command_url);
+    fn start_command_request(&mut self, command: &str, args: HgArgs) -> HttpRequest {
+        let httpheader = self
+            .get_capability(b"httpheader")
+            .and_then(|c| c.to_str().ok())
+            .and_then(|s| usize::from_str(s).ok())
+            .unwrap_or(0);
+
+        let httppostargs = self.get_capability(b"httppostargs").is_some()
+            // Versions of mercurial >= 3.8 < 4.4 don't handle httppostargs
+            // on commands that are already POST. We check for the `phases`
+            // bundle2 capability, which was introduced in mercurial 4.4.
+            && ((command != "unbundle" && command != "pushkey")
+                || self
+                    .get_capability(b"bundle2")
+                    .unwrap_or(b"".as_bstr())
+                    .split(|x| *x == b'\n')
+                    .any(|x| x.starts_with(b"phases=")));
+
+        let args = Self::prepare_args(self.url.clone(), command, args, httpheader, httppostargs);
+
+        let mut request = HttpRequest::new(args.url);
         request.set_log_target(format!("raw-wire::{command}"));
         if unsafe { http_follow_config } == http_follow_config::HTTP_FOLLOW_ALWAYS {
             request.follow_redirects(true);
         }
 
         request.header("Accept", "application/mercurial-0.1");
-        for (name, value) in headers {
+        for (name, value) in args.headers {
             request.header(&name, &value);
         }
-        if let Some(body) = body {
+        if let Some(body) = args.body {
             request.post_data(Cursor::new(body));
         }
         request
