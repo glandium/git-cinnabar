@@ -438,7 +438,7 @@ impl<R: BufRead> BufRead for LoggingReader<'_, R> {
 
     fn read_line(&mut self, buf: &mut String) -> std::io::Result<usize> {
         self.reader.read_line(buf).map(|l| {
-            self.log.log(buf.as_bytes());
+            self.log.log(&buf.as_bytes()[buf.len() - l..]);
             l
         })
     }
