@@ -320,7 +320,10 @@ pub trait IteratorExt: Iterator {
     where
         Self: Sized,
     {
-        FilterMapWhile { iter: self, f }
+        FilterMapWhile {
+            iter: Some(self),
+            f,
+        }
     }
 }
 
@@ -400,7 +403,7 @@ where
 }
 
 pub struct FilterMapWhile<I, F> {
-    iter: I,
+    iter: Option<I>,
     f: F,
 }
 
@@ -409,9 +412,12 @@ impl<I: Iterator, B, F: FnMut(I::Item) -> Result<B, bool>> Iterator for FilterMa
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            match (self.f)(self.iter.next()?) {
+            match (self.f)(self.iter.as_mut().and_then(Iterator::next)?) {
                 Ok(item) => return Some(item),
-                Err(true) => return None,
+                Err(true) => {
+                    self.iter.take();
+                    return None;
+                }
                 Err(false) => {}
             }
         }
