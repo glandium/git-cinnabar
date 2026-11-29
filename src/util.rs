@@ -57,7 +57,8 @@ impl<W: Write> Write for PrefixWriter<W> {
         let mut len = 0;
         for line in buf.lines_with_terminator() {
             self.line_writer.write_all(self.prefix.as_bytes())?;
-            len += self.line_writer.write(line)?;
+            self.line_writer.write_all(line)?;
+            len += line.len();
         }
         Ok(len)
     }
