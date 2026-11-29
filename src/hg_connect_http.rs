@@ -701,15 +701,21 @@ impl HgHttpConnection {
                 let mut args = &args[..];
                 while !args.is_empty() {
                     let header_name = format!("X-HgArg-{}", headers.len() + 1);
-                    let (chunk, remainder) = args.split_at(cmp::min(
-                        args.len(),
-                        httpheader - header_name.len() - ": ".len(),
-                    ));
-                    headers.push((header_name, chunk.to_string()));
-                    args = remainder;
+                    match httpheader.checked_sub(header_name.len() + ": ".len()) {
+                        Some(capacity) if capacity > 0 => {
+                            let (chunk, remainder) = args.split_at(cmp::min(args.len(), capacity));
+                            headers.push((header_name, chunk.to_string()));
+                            args = remainder;
+                        }
+                        _ => {
+                            headers.clear();
+                            break;
+                        }
+                    }
                 }
             }
-        } else {
+        }
+        if !args.is_empty() && body.is_none() && headers.is_empty() {
             for (name, value) in args.iter() {
                 query_pairs.append_pair(name, &value.as_string());
             }
@@ -794,6 +800,7 @@ fn test_http_prepare_args() {
             httppostargs,
         )
     };
+    let encoded_args = "foo=foo&bar=bar&baz=baz&qux=x+y+%25".to_string();
     // Mercurial < 1.9, arguments go in the query arguments.
     let args = prepare(0, false);
     assert_eq!(
@@ -808,10 +815,7 @@ fn test_http_prepare_args() {
     assert_eq!(args.headers.len(), 1);
     assert_eq!(
         args.headers[0],
-        (
-            "X-HgArg-1".to_string(),
-            "foo=foo&bar=bar&baz=baz&qux=x+y+%25".to_string()
-        )
+        ("X-HgArg-1".to_string(), encoded_args.clone())
     );
     assert!(args.body.is_none());
     // Try an arbitrarily limit for httpheader, to test the argument split across multiple headers.
@@ -831,6 +835,39 @@ fn test_http_prepare_args() {
         ("X-HgArg-3".to_string(), "x=x+y+%25".to_string())
     );
     assert!(args.body.is_none());
+    // Nothing actually prevents a server advertizing bogus (useless) values.
+    let args = prepare(13, false);
+    assert_eq!(args.url.query().unwrap(), "existing=value&cmd=cmd");
+    assert_eq!(args.headers.len(), encoded_args.len() - 9);
+    for i in 0..9 {
+        assert_eq!(
+            args.headers[i],
+            (
+                format!("X-HgArg-{}", i + 1),
+                encoded_args.chars().skip(i * 2).take(2).collect()
+            )
+        );
+    }
+    for i in 9..encoded_args.len() - 9 {
+        assert_eq!(
+            args.headers[i],
+            (
+                format!("X-HgArg-{}", i + 1),
+                encoded_args.chars().skip(i + 9).take(1).collect()
+            )
+        );
+    }
+    assert!(args.body.is_none());
+    // An even smaller value can't work because the header name already fill it.
+    for n in 1..13 {
+        let args = prepare(n, false);
+        assert_eq!(
+            args.url.query().unwrap(),
+            "existing=value&cmd=cmd&foo=foo&bar=bar&baz=baz&qux=x+y+%25",
+        );
+        assert!(args.headers.is_empty());
+        assert!(args.body.is_none());
+    }
     // Mercurial >= 3.8 with httppostargs enabled
     let args = prepare(1024, true);
     assert_eq!(args.url.query().unwrap(), "existing=value&cmd=cmd");
@@ -846,10 +883,7 @@ fn test_http_prepare_args() {
             "application/mercurial-0.1".to_string()
         )
     );
-    assert_eq!(
-        args.body,
-        Some("foo=foo&bar=bar&baz=baz&qux=x+y+%25".to_string())
-    );
+    assert_eq!(args.body, Some(encoded_args));
 }
 
 impl HgWireConnection for HgHttpConnection {
