@@ -705,10 +705,8 @@ impl HgHttpConnection {
                 body = Some(args);
             } else {
                 let mut args = &args[..];
-                let mut num = 1;
                 while !args.is_empty() {
-                    let header_name = format!("X-HgArg-{num}");
-                    num += 1;
+                    let header_name = format!("X-HgArg-{}", headers.len() + 1);
                     let (chunk, remainder) = args.split_at(cmp::min(
                         args.len(),
                         httpheader - header_name.len() - ": ".len(),
