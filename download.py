@@ -5,12 +5,10 @@
 
 """:"
 if command -v python3 > /dev/null; then
-  PYTHON=python3
+  exec python3 -B "$0" "$@"
 else
   echo "Could not find python 3.x" >&2
-  exit 1
 fi
-exec $PYTHON -B "$0" "$@"
 exit 1
 """
 
