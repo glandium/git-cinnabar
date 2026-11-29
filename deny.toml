@@ -14,6 +14,9 @@ ignore = [
   { id = "RUSTSEC-2026-0367", reason = "zip is only used on Windows, and git-cinnabar stream-reads one regular file instead of using the affected extraction APIs" },
   { id = "RUSTSEC-2026-0368", reason = "zip is only used on Windows, and git-cinnabar stream-reads one regular file instead of using the affected extraction APIs" },
   { id = "RUSTSEC-2026-0369", reason = "zip is only used on Windows, and git-cinnabar stream-reads one regular file instead of using the affected extraction APIs" },
+  { id = "RUSTSEC-2026-0429", reason = "zip is only used on Windows, and git-cinnabar stream-reads one regular file instead of using the affected extraction APIs" },
+  { id = "RUSTSEC-2026-0545", reason = "zip is only used on Windows, and git-cinnabar does not read encrypted ZIP entries" },
+  { id = "RUSTSEC-2026-0548", reason = "zip is only used on Windows, and git-cinnabar stream-reads one regular file instead of using the affected extraction APIs" },
 ]
 
 [licenses]
