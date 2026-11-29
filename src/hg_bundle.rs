@@ -177,8 +177,14 @@ fn skip_bundle2_chunk<R: Read>(mut r: R) -> io::Result<u64> {
     if len == 0 {
         return Ok(0);
     }
-    // TODO: should error out on short read
-    copy(&mut r.take(len.checked_sub(0).unwrap()), &mut io::sink())
+    let copied = copy(&mut r.take(len), &mut io::sink())?;
+    if copied != len {
+        return Err(io::Error::new(
+            ErrorKind::UnexpectedEof,
+            "Truncated bundle2 chunk",
+        ));
+    }
+    Ok(copied)
 }
 
 pub struct RevChunkIter<R: Read> {
