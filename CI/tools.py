@@ -142,7 +142,7 @@ class Git(Task, metaclass=Tool):
                 artifact="git-{}.tar.zst".format(version),
             )
         else:
-            build_image = TaskEnvironment.by_name("build-tools")
+            build_image = DockerImage.by_name("build-tools")
             raw_version = version
             if "windows" not in version:
                 version = {
