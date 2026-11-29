@@ -81,6 +81,8 @@ def run_task(task, cwd, out=None, cache=None, recurse=True):
                                 os.chmod(
                                     os.path.join(directory, tarinfo.name), tarinfo.mode
                                 )
+                if proc.returncode:
+                    raise subprocess.CalledProcessError(proc.returncode, proc.args)
                 end = time.monotonic()
                 print(f"Took {end - start:.2f}s", file=sys.stderr)
             elif file := mount.get("file"):
