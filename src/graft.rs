@@ -188,7 +188,7 @@ pub fn graft(
         });
     }
 
-    match candidates.len() {
+    let result = match candidates.len() {
         1 => {
             let (commit, _) = candidates[0];
             graft_trees_entry.retain(|c| c != *commit);
@@ -203,5 +203,8 @@ pub fn graft(
                 .collect::<Vec<_>>()
                 .into(),
         )),
-    }
+    };
+    debug!(target: "graft", "{changeset_id} {result:?}");
+
+    result
 }
