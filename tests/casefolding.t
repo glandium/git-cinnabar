@@ -36,7 +36,7 @@ Independent of the core.ignorecase config, the repo should be cloned correctly.
 Likewise for incremental updates
 
   $ rm -rf $REPO-git
-  $ git init -q $REPO-git
+  $ git init --object-format=sha1 -q $REPO-git
   $ git -C $REPO-git cinnabar fetch hg::$REPO f92470d7f6966a39dfbced6a525fe81ebf5c37b9
   From hg::.*/casefolding.t/repo (re)
    * branch            hg/revs/f92470d7f6966a39dfbced6a525fe81ebf5c37b9 -> FETCH_HEAD

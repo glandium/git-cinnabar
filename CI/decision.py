@@ -92,11 +92,14 @@ class TestTask(Task):
             command.append("hg --version")
             if is_old_hg(hg):
                 kwargs.setdefault("env", {})["NO_CLONEBUNDLES"] = "1"
+        obj_fmt = ""
         if git:
             git_task = Git.by_name("{}.{}".format(task_env, git))
             kwargs.setdefault("mounts", []).append(git_task.mount())
             command.extend(git_task.install())
             command.append("git --version")
+            if parse_version(git) >= parse_version("2.29.0"):
+                obj_fmt = " --object-format=sha1"
         command.extend(Task.checkout(commit=commit))
         command.extend(build)
         if clone:
@@ -105,7 +108,7 @@ class TestTask(Task):
             )
             command.extend(
                 [
-                    "git init repo/hg.old.git",
+                    f"git init{obj_fmt} repo/hg.old.git",
                     "git -C repo/hg.old.git fetch ../../bundle.git refs/*:refs/*",
                     "git -C repo/hg.old.git remote add origin hg:${REPO#https:}",
                     "git -C repo/hg.old.git symbolic-ref HEAD"

@@ -97,7 +97,7 @@ Create a git clone of the above repository.
 
 Now try the partial cases and see if that matches what mercurial says.
 
-  $ git init -q repo-git2
+  $ git init --object-format=sha1 -q repo-git2
   $ hg init repo2
   $ git -C repo-git2 remote add origin hg::$REPO
   $ git -C repo-git2 cinnabar fetch origin 636e60525868096cbdc961870493510558f41d2f 7937e1a594596ae25c637d317503d775767671b5
@@ -339,7 +339,7 @@ Try again by pulling the last retag and tag removal first.
 
 Prepare another repository.
 
-  $ git init -q repo-git3
+  $ git init --object-format=sha1 -q repo-git3
   $ git -C repo-git3 remote add origin hg::$REPO
   $ git -C repo-git3 cinnabar fetch origin 636e60525868096cbdc961870493510558f41d2f 7937e1a594596ae25c637d317503d775767671b5
   From hg::(.*)/tags.t/repo (re)

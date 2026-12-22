@@ -153,7 +153,7 @@ are not handled by git-cinnabar.
   >   n=$(expr $n + 1)
   > }
 
-  $ git init -q $REPO
+  $ git init --object-format=sha1 -q $REPO
 
   $ cd $REPO
   $ for f in a b; do create $f; done

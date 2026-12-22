@@ -39,7 +39,7 @@ Test repository setup.
 Create a git clone of the above repository, piece by piece to have some
 metadata history.
 
-  $ git init -q repo-git
+  $ git init --object-format=sha1 -q repo-git
   $ git -C repot-git cinnabar fetch f92470d7f6966a39dfbced6a525fe81ebf5c37b9
   fatal: cannot change to 'repot-git': No such file or directory
   [128]

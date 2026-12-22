@@ -61,7 +61,7 @@ Ensure the repository looks like what we assume further below.
 
 And another clone with no cinnabar metadata.
 
-  $ git init -q repo-git2
+  $ git init --object-format=sha1 -q repo-git2
   $ git -C repo-git2 fetch -q ../repo-git refs/remotes/origin/*:refs/remotes/origin/*
   $ git -c cinnabar.refs=heads -C repo-git2 ls-remote hg::$REPO
   0000000000000000000000000000000000000000	HEAD

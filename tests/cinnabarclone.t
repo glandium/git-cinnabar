@@ -177,7 +177,7 @@ TODO: git errors are repeating. They also lack newlines before git 2.53.0.
 
 - Server listens, but serves a non-cinnabar repository.
 
-  $ git init -q non-cinnabar
+  $ git init --object-format=sha1 -q non-cinnabar
   $ git -C non-cinnabar fetch -q ../cinnabarclone-incr refs/remotes/origin/*:refs/remotes/origin/*
   $ echo http://localhost:8080/non-cinnabar > $REPO/.hg/cinnabar.manifest
   $ hg -R $REPO serve-and-exec -- git -c fetch.prune=true clone -n hg::http://localhost:8000/ repo-git

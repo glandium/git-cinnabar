@@ -238,7 +238,7 @@ GET_ROOTS = $(GIT) -C $1 rev-list $2 --max-parents=0
 XARGS_GIT2HG = xargs $(GIT) -C $1 cinnabar git2hg
 
 hg.graft.base.git hg.graft2.base.git: hg.upgraded.git hg.pure.hg
-	$(GIT) init $@
+	$(GIT) init --object-format=sha1 $@
 	$(GIT) -C $@ config maintenance.auto false
 	$(GIT) -C $@ remote add origin hg::$(PATH_URL)/$(word 2,$^)
 	cp -r $< $@.tmp

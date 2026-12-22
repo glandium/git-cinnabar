@@ -69,7 +69,7 @@ Rewind to have the same timestamp
   
   $ cd ..
 
-  $ git init -q -b main gitrepo
+  $ git init --object-format=sha1 -q -b main gitrepo
   $ cd gitrepo
   $ for f in a b c d e f; do create_git $f; done
   $ git checkout -q HEAD~
